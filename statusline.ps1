@@ -453,13 +453,11 @@ __write ($__parts -join (__seg $C_SEP ' | '))
 # A blank row underneath, so the permission prompt is not pressed against the
 # line. Claude Code renders each output line as its own row.
 #
-# The spacer is a ZERO WIDTH SPACE (U+200B), not an empty line and not a plain
-# space - both of those were trimmed away and produced no row. U+200B is
-# category Cf, not Zs, so it is not in the ECMAScript WhiteSpace set and
-# survives a trim() while still rendering as nothing. It carries no SGR codes
-# either: the docs warn that multi-line output with escape sequences is likelier
-# to glitch, and this row has nothing to colour.
-__write ("`n" + [char]0x200B)
+# The spacer is a plain space wrapped in SGR resets. Claude Code trims each line
+# and drops empty ones, so a bare space would vanish; the escape bytes keep the
+# trim() off it. An invisible character such as U+200B also survives the trim,
+# but since Claude Code 2.1.353 it is displayed literally as "<U+200B>".
+__write ("`n" + (__reset) + ' ' + (__reset))
 
 $__stdout.Flush()
 exit 0
