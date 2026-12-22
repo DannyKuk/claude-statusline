@@ -11,6 +11,7 @@ https://github.com/user-attachments/assets/873068f4-a392-4352-8bb1-3698f6a45306
 - The branch carries its state: `main*` has uncommitted changes (untracked files included), `↑2` / `↓3` are commits ahead of / behind the upstream as of your last fetch (the status line never fetches), e.g. `main* ↑2↓3`. It's one `git status --no-optional-locks` call per refresh.
 - The 5h label becomes a countdown to the window reset (e.g. `2h14m 37%`), falling back to `5h`.
 - The weekly limit only appears once it reaches 80% (e.g. `7d 84%`), as a warning that you're getting close. Below that it stays out of the way.
+- Context usage is measured against the model's full context window and shows the tokens behind it, e.g. `ctx 16% (156k/1M)`. Claude Code's own `used_percentage` can be relative to a smaller window (39% for the same session), so it's only used when the token counts are missing.
 - Percentages: turquoise < 60%, yellow ≥ 60%, orange ≥ 80%, bold red ≥ 90%.
 - Separators are dark grey ` | `; colours are 256-colour codes; `NO_COLOR` disables colour.
 - Team is your Claude organization name on Team/Enterprise plans, and `Personal` on personal plans (Pro, Max, ...), whose orgs are auto-named `<email>'s Organization`. It's read from `oauthAccount.organizationName` / `organizationType` in `~/.claude.json` (it isn't in the status line JSON), and dropped when logged out or using an API key.

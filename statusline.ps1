@@ -320,6 +320,23 @@ function __pctSeg([string]$label, [string]$raw) {
   return (__seg $C_LABEL ($label + ' ')) + (__seg (__pctColor $n) ("$n" + '%'))
 }
 
+# Context usage with the sizes behind the percentage, e.g. "ctx 29% (114k/400k)".
+# The percentage is computed from the token counts, because used_percentage can
+# be relative to a smaller window than context_window_size: Claude Code 2.1.355
+# reports 39 for 156k tokens of a 1M window. It's only the fallback for input
+# without token counts. Whole thousands: decimals would only flicker.
+function __ctxSeg {
+  $raw = __field 'context_window.used_percentage'
+  $used = __normInt (__tokensUsed)
+  $size = __normInt (__tokensTotal)
+  if ([string]::IsNullOrEmpty($raw) -or $used -le 0 -or $size -le 0) { return (__pctSeg 'ctx' $raw) }
+  $p = [math]::Min(100, [math]::Floor(($used * 100 + $size / 2) / $size))
+  $pct = __pctSeg 'ctx' ([string]$p)
+  $u = __fmtTokenCompact ($used - $used % 1000)
+  $t = __fmtTokenCompact ($size - $size % 1000)
+  return $pct + (__seg $C_LABEL " ($u/$t)")
+}
+
 # Claude org (team) name from the local login. It is not in the statusline
 # JSON, so read it from ~/.claude.json; '' when logged out or on an API key.
 function __team() {
@@ -443,7 +460,7 @@ foreach ($__p in @(
   $(if (__shown 'branch') { __branchSeg }),
   $(if (__shown '5h')     { __pctSeg $__5h (__field 'rate_limits.five_hour.used_percentage') }),
   $(if (__shown 'weekly') { __weeklySeg }),
-  $(if (__shown 'ctx')    { __pctSeg 'ctx' (__field 'context_window.used_percentage') }),
+  $(if (__shown 'ctx')    { __ctxSeg }),
   $(if (__shown 'team')   { __seg $C_TEAM   (__team) }),
   $(if (__shown 'energy') { __energySeg })
 )) { if ($__p) { $__parts.Add($__p) } }
