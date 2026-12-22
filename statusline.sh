@@ -191,7 +191,8 @@ for p in "${parts[@]}"; do
 done
 printf '%s' "$out"
 
-# Spacer row: a ZERO WIDTH SPACE (U+200B) survives trimming where an empty
-# line or plain space would be dropped.
-printf '\n\xe2\x80\x8b'
+# Spacer row: Claude Code trims each line and drops empty ones, so wrap the
+# space in SGR resets to keep it. Not U+200B: since Claude Code 2.1.353 that
+# is displayed literally as "<U+200B>".
+printf '\n\033[0m \033[0m'
 exit 0
