@@ -22,7 +22,7 @@ This installs the latest [release](https://github.com/DannyKuk/claude-statusline
 
 Or ask Claude Code to do all of it:
 
-> Install the status line from https://github.com/DannyKuk/claude-statusline, including the /slconfig skill.
+> Install the status line from https://github.com/DannyKuk/claude-statusline. Run the install command for my system from the README, then add the statusLine lines it prints to my ~/.claude/settings.json.
 
 <details>
 <summary>The lines for <code>settings.json</code></summary>
