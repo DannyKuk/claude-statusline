@@ -277,7 +277,8 @@ $C_ENERGY = __c '38;5;179'  # soft amber
 # ---- settings -------------------------------------------------------------
 # Segments named on a "hide = a, b" line in ~/.claude/claude-statusline.conf
 # (or $env:STATUSLINE_CONFIG) are skipped, not just blanked, so hiding "energy"
-# also skips the transcript parse. "#" starts a comment. No file shows
+# also skips the transcript parse. "ctx = compact" switches the context
+# percentage to the one Claude Code reports. "#" starts a comment. No file shows
 # everything.
 $__config = $env:STATUSLINE_CONFIG
 if (-not $__config) {
@@ -286,10 +287,13 @@ if (-not $__config) {
   $__config = Join-Path $__h '.claude/claude-statusline.conf'
 }
 $__hidden = @()
+$__ctxMode = 'full'
 try {
   foreach ($__l in [System.IO.File]::ReadAllLines($__config)) {
     if ($__l -match '^\s*hide\s*=([^#]*)') {
       $__hidden += @($Matches[1].Split(',') | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
+    } elseif ($__l -match '^\s*ctx\s*=([^#]*)') {
+      $__ctxMode = $Matches[1].Trim().ToLowerInvariant()
     }
   }
 } catch {}
@@ -330,9 +334,12 @@ function __ctxSeg {
   $used = __normInt (__tokensUsed)
   $size = __normInt (__tokensTotal)
   if ([string]::IsNullOrEmpty($raw) -or $used -le 0 -or $size -le 0) { return (__pctSeg 'ctx' $raw) }
+  $u = __fmtTokenCompact ($used - $used % 1000)
+  # "ctx = compact": Claude Code's own percentage. The window behind it isn't in
+  # the input, so only the used tokens are shown.
+  if ($script:__ctxMode -eq 'compact') { return (__pctSeg 'ctx' $raw) + (__seg $C_LABEL " ($u)") }
   $p = [math]::Min(100, [math]::Floor(($used * 100 + $size / 2) / $size))
   $pct = __pctSeg 'ctx' ([string]$p)
-  $u = __fmtTokenCompact ($used - $used % 1000)
   $t = __fmtTokenCompact ($size - $size % 1000)
   return $pct + (__seg $C_LABEL " ($u/$t)")
 }
