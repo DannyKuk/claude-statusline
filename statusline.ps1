@@ -1,5 +1,5 @@
 # Statusline script (PowerShell)
-# version: 1.1.0
+# version: 1.2.0
 $ErrorActionPreference = 'SilentlyContinue'
 $__input = [Console]::In.ReadToEnd()
 try { $j = $__input | ConvertFrom-Json } catch { $j = $null }

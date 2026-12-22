@@ -1,7 +1,7 @@
 ---
 name: slconfig
 description: Use when the user runs /slconfig, or asks to show, hide, list or turn on/off segments of the claude-statusline status line (model, folder, branch, 5h, weekly, ctx, team, energy, update), to measure context against the full window or the auto-compact window, or to update the status line or see its patch notes.
-argument-hint: "[segment... | ctx full|compact | update [check]]"
+argument-hint: "[segment... | compactctx | update [check]]"
 ---
 
 # claude-statusline settings
@@ -45,18 +45,23 @@ is not one. No file, or an empty `hide =`, shows everything.
 ## Commands
 
 - **`/slconfig`** (no arguments): read the file and list every segment as
-  on or off. If the file doesn't exist, everything is on; don't create it.
+  on or off, then `compactctx` as on or off. If the file doesn't exist, every
+  segment is on and compactctx is off; don't create it.
 - **`/slconfig <segment>...`** toggles each named segment: hidden ones
   come back, shown ones are hidden. Other segments stay as they are.
 - Plain requests say which way ("hide the energy thing", "turn the 5 hour
   limit back on"), so they only hide or only show, never toggle. The same
   goes for arguments like `/slconfig hide energy`. A segment already in the
   requested state stays as it is.
-- **`/slconfig ctx full`** or **`/slconfig ctx compact`**, or a plain request
-  ("show context against auto-compact"), sets the `ctx` line: replace its
-  value, or append the line if there is none (create a missing file from the
-  template first). Leave the `hide` line alone, and reply with the new mode.
-
+- **`/slconfig compactctx`** switches what the context percentage is measured
+  against: `ctx = full` (or no `ctx` line) becomes `ctx = compact`, and back.
+  It is not a segment and never hides anything; `/slconfig ctx` is the one that
+  hides or shows context. Plain requests ("show context against auto-compact",
+  "ctx compact", "ctx full") set the mode they name instead of toggling.
+  Replace the value on the `ctx` line, or append the line if there is none
+  (create a missing file from the template first), and leave the `hide` line
+  alone. Reply with the new state and an example: compactctx on is
+  `ctx 39% (156k)`, off is `ctx 16% (156k/1M)`.
 - **`/slconfig update`** updates the status line itself, and
   **`/slconfig update check`** only shows what's new: see below. Here `update`
   is never the segment; that one is only hidden or shown by a request that

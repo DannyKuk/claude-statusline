@@ -34,7 +34,7 @@ To see context against the point where Claude Code auto-compacts instead of the 
 ctx = compact
 ```
 
-This shows Claude Code's own percentage and the used tokens, e.g. `ctx 39% (156k)`. The default is `ctx = full`.
+This shows Claude Code's own percentage and the used tokens, e.g. `ctx 39% (156k)`. The default is `ctx = full`. `/slconfig compactctx` switches between the two.
 
 Segment names: `model`, `folder`, `branch`, `5h`, `weekly`, `ctx`, `team`, `energy`, `update` (case doesn't matter; `#` starts a comment). Hidden segments aren't computed at all, so hiding `energy` also skips reading the transcript. Without the file everything is shown. Changes apply on the next refresh. `STATUSLINE_CONFIG=<path>` reads a different file.
 
@@ -44,7 +44,16 @@ curl -fsSL https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/cla
 
 ### `/slconfig` skill
 
-Or let Claude edit the file: the [`slconfig`](skills/slconfig/SKILL.md) skill adds `/slconfig` (lists segments as on/off) and `/slconfig energy` (toggles energy; name several to toggle each), and also handles plain requests like "hide the energy segment". It creates the file from the template when needed.
+Or let Claude edit the file with the [`slconfig`](skills/slconfig/SKILL.md) skill:
+
+| Command | What it does |
+|---|---|
+| `/slconfig` | lists what's on and off |
+| `/slconfig energy` | hides or shows a segment; name several to toggle each |
+| `/slconfig compactctx` | switches the context percentage between the full window and auto-compact |
+| `/slconfig update` | installs the latest version, see [Updating](#updating) |
+
+Plain requests like "hide the energy segment" work too. The settings file is created from the template when needed.
 
 ```sh
 mkdir -p ~/.claude/skills/slconfig
