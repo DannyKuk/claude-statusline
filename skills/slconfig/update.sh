@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Updates claude-statusline (the status line script and the slconfig skill) to
-# the latest GitHub release and prints the patch notes since the installed one.
+# Installs claude-statusline (the status line script and the slconfig skill), or
+# updates it to the latest GitHub release and prints the patch notes since the
+# installed one.
 #
+#   curl -fsSL <raw url of this file> | bash    install, or replace an old install
 #   update.sh           update
 #   update.sh --check   only show what's new
 #   update.sh --force   update even if installed files were edited
 #
-# Exit codes: 0 updated or already up to date, 1 failed (nothing changed unless
-# it says so), 3 installed files were edited, so nothing was changed.
+# Exit codes: 0 done or already up to date, 1 failed (nothing changed unless it
+# says so), 3 installed files were edited, so nothing was changed.
 # Needs curl and jq. STATUSLINE_SCRIPT=<path> if the script lives elsewhere.
 
 api=${STATUSLINE_API:-https://api.github.com/repos/DannyKuk/claude-statusline}
@@ -18,7 +20,8 @@ get() { curl -fsSL --max-time 20 "$1" -o "$2" 2>/dev/null; }
 same() { cmp -s <(tr -d '\r' <"$1") <(tr -d '\r' <"$2"); }
 version_of() { sed -n 's/^# version: *\([0-9][0-9.]*\).*/\1/p' "$1" 2>/dev/null | head -1; }
 
-# In a function so bash has read all of it before this file is replaced.
+# In a function so bash has read all of it before this file is replaced, and so a
+# download cut off halfway runs nothing.
 main() {
   local check='' force='' a
   for a in "$@"; do
@@ -31,10 +34,17 @@ main() {
   command -v curl >/dev/null || fail 'curl is not installed'
   command -v jq >/dev/null || fail 'jq is not installed'
 
-  local skill script
-  skill=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || fail 'cannot find the skill folder'
+  local skill script fresh=''
+  if [ -f "${BASH_SOURCE[0]}" ]; then
+    skill=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || fail 'cannot find the skill folder'
+  else
+    # Piped into bash. Installing replaces whatever is there; the previous files
+    # are backed up.
+    skill=$HOME/.claude/skills/slconfig
+    force=1
+  fi
   script=${STATUSLINE_SCRIPT:-$HOME/.claude/statusline.sh}
-  [ -f "$script" ] || fail "no status line script at $script"
+  [ -f "$script" ] || fresh=1
 
   tmp=$(mktemp -d) || fail 'cannot create a temporary folder'
   trap 'rm -rf "$tmp"' EXIT
@@ -54,13 +64,17 @@ main() {
   [ -n "$latest" ] || fail 'no releases found'
   tail -n +2 "$tmp/out" >"$tmp/notes"
 
-  if [ ! -s "$tmp/notes" ] && [ -z "$force" ]; then
+  if [ -z "$fresh" ] && [ ! -s "$tmp/notes" ] && [ -z "$force" ]; then
     echo "claude-statusline $current is up to date."
     return 0
   fi
-  echo "claude-statusline ${current:-(unknown version)} -> $latest"
-  cat "$tmp/notes"
-  echo
+  if [ -n "$fresh" ]; then
+    echo "claude-statusline $latest (not installed yet)"
+  else
+    echo "claude-statusline ${current:-(unknown version)} -> $latest"
+    cat "$tmp/notes"
+    echo
+  fi
   [ -n "$check" ] && return 0
 
   # Installed path and its path in the repo, in matching order.
@@ -76,7 +90,7 @@ main() {
 
   # A file that differs from its own release was edited by hand. One that can't
   # be compared counts as edited too.
-  if [ -z "$force" ]; then
+  if [ -z "$force" ] && [ -z "$fresh" ]; then
     for i in "${!src[@]}"; do
       [ -f "${dest[i]}" ] || continue
       if [ -z "$current" ] || ! get "$raw/v$current/${src[i]}" "$tmp/old" || ! same "$tmp/old" "${dest[i]}"; then
@@ -91,20 +105,29 @@ main() {
     fi
   fi
 
-  local backup
+  local backup kept=''
   backup="$HOME/.claude/backups/claude-statusline-${current:-unknown}-$(date +%Y%m%d%H%M%S)"
-  mkdir -p "$backup" || fail "cannot create $backup"
   for i in "${!src[@]}"; do
-    [ ! -f "${dest[i]}" ] || cp -p "${dest[i]}" "$backup/" || fail "cannot back up ${dest[i]}"
+    [ -f "${dest[i]}" ] || continue
+    mkdir -p "$backup" && cp -p "${dest[i]}" "$backup/" || fail "cannot back up ${dest[i]}"
+    kept=" Previous files: $backup"
   done
   # Copy next to the target, then rename, so no refresh sees half a script.
   for i in "${!src[@]}"; do
-    cp "$tmp/new$i" "${dest[i]}.new" &&
+    mkdir -p "$(dirname "${dest[i]}")" &&
+      cp "$tmp/new$i" "${dest[i]}.new" &&
       { [[ ${dest[i]} != *.sh ]] || chmod +x "${dest[i]}.new"; } &&
       mv -f "${dest[i]}.new" "${dest[i]}" ||
-      fail "cannot replace ${dest[i]}; the previous files are in $backup"
+      fail "cannot replace ${dest[i]}.$kept"
   done
-  echo "Updated to $latest. Previous files: $backup"
+  if [ -n "$fresh" ]; then echo "Installed $latest.$kept"; else echo "Updated to $latest.$kept"; fi
+
+  local settings="$HOME/.claude/settings.json"
+  if ! grep -qF "$(basename "$script")" "$settings" 2>/dev/null; then
+    printf '\nTo turn it on, add this to %s:\n\n' "$settings"
+    printf '"statusLine": {\n  "type": "command",\n  "command": "%s",\n  "refreshInterval": 60\n}\n' "${STATUSLINE_SCRIPT:-~/.claude/statusline.sh}"
+  fi
+  return 0
 }
 
 main "$@"; exit

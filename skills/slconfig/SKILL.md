@@ -72,7 +72,7 @@ is not one. No file, or an empty `hide =`, shows everything.
 Run the updater in this skill's folder with the shell tool, once:
 
 - macOS / Linux: `bash "<skill folder>/update.sh"`
-- Windows: `powershell.exe -NoProfile -File "<skill folder>\update.ps1"`
+- Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\update.ps1"`
 
 For `check`, add `--check` (`-Check` on Windows). It prints the versions and
 the patch notes. Then, by exit code:
