@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Statusline script (bash port of statusline.ps1)
-# version: 1.1.0
+# version: 1.2.0
 # model | folder | git branch + state | 5h rate-limit usage | weekly limit (from 80%) | context usage | team | energy | update notice
 input=$(cat)
 

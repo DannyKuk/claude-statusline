@@ -34,7 +34,7 @@ To see context against the point where Claude Code auto-compacts instead of the 
 ctx = compact
 ```
 
-This shows Claude Code's own percentage and the used tokens, e.g. `ctx 39% (156k)`. The default is `ctx = full`.
+This shows Claude Code's own percentage and the used tokens, e.g. `ctx 39% (156k)`. The default is `ctx = full`. `/slconfig compactctx` switches between the two.
 
 Segment names: `model`, `folder`, `branch`, `5h`, `weekly`, `ctx`, `team`, `energy`, `update` (case doesn't matter; `#` starts a comment). Hidden segments aren't computed at all, so hiding `energy` also skips reading the transcript. Without the file everything is shown. Changes apply on the next refresh. `STATUSLINE_CONFIG=<path>` reads a different file.
 
@@ -44,16 +44,16 @@ curl -fsSL https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/cla
 
 ### `/slconfig` skill
 
-Or let Claude edit the file: the [`slconfig`](skills/slconfig/SKILL.md) skill adds `/slconfig` (lists segments as on/off) and `/slconfig energy` (toggles energy; name several to toggle each), and also handles plain requests like "hide the energy segment". It creates the file from the template when needed.
+Or let Claude edit the file with the [`slconfig`](skills/slconfig/SKILL.md) skill:
 
-```sh
-mkdir -p ~/.claude/skills/slconfig
-for f in SKILL.md update.sh update.ps1; do
-  curl -fsSL "https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/$f" -o ~/.claude/skills/slconfig/$f
-done
-```
+| Command | What it does |
+|---|---|
+| `/slconfig` | lists what's on and off |
+| `/slconfig energy` | hides or shows a segment; name several to toggle each |
+| `/slconfig compactctx` | switches the context percentage between the full window and auto-compact |
+| `/slconfig update` | installs the latest version, see [Updating](#updating) |
 
-On Windows, copy the `skills\slconfig` folder to `%USERPROFILE%\.claude\skills\slconfig`.
+Plain requests like "hide the energy segment" work too. The settings file is created from the template when needed.
 
 ## Updating
 
@@ -63,9 +63,9 @@ Run `/slconfig update`. It shows the patch notes since your version, then instal
 - The previous files are kept in `~/.claude/backups/`.
 - If you edited the script or the skill yourself, nothing is replaced until you confirm.
 
-It also works without Claude: `bash ~/.claude/skills/slconfig/update.sh`, or `powershell.exe -NoProfile -File "%USERPROFILE%\.claude\skills\slconfig\update.ps1"` on Windows.
+It also works without Claude: `bash ~/.claude/skills/slconfig/update.sh`, or `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.claude\skills\slconfig\update.ps1"` on Windows.
 
-Installed before 1.0.0? Install the script and the skill once more by hand to get the update command.
+Installed before 1.0.0? Run the [install command](#install) once to get the update command. It replaces the installed files, edited or not, after backing them up.
 
 ## Install
 
@@ -73,18 +73,17 @@ The easiest way is to ask Claude Code, e.g.:
 
 > Install the status line from https://github.com/DannyKuk/claude-statusline, including the /slconfig skill.
 
-Or do it by hand:
+Or run one command. It installs the latest [release](https://github.com/DannyKuk/claude-statusline/releases) of the status line and the `/slconfig` skill, then prints the lines to add to `settings.json`.
 
 ### macOS / Linux (bash)
 
 Requires `jq` (preinstalled on recent macOS; otherwise `brew install jq`).
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/statusline.sh -o ~/.claude/statusline.sh
-chmod +x ~/.claude/statusline.sh
+curl -fsSL https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/update.sh | bash
 ```
 
-Or copy `statusline.sh` from a clone of this repo. Then add to `~/.claude/settings.json`:
+Then add to `~/.claude/settings.json`:
 
 ```json
 "statusLine": {
@@ -96,12 +95,16 @@ Or copy `statusline.sh` from a clone of this repo. Then add to `~/.claude/settin
 
 ### Windows (PowerShell)
 
-Copy `statusline.ps1` to `%USERPROFILE%\.claude\statusline.ps1`, then add to `%USERPROFILE%\.claude\settings.json`:
+```powershell
+irm https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/update.ps1 | iex
+```
+
+Then add to `%USERPROFILE%\.claude\settings.json`:
 
 ```json
 "statusLine": {
   "type": "command",
-  "command": "powershell.exe -NoProfile -File \"C:\\Users\\<you>\\.claude\\statusline.ps1\"",
+  "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\<you>\\.claude\\statusline.ps1\"",
   "refreshInterval": 60
 }
 ```
@@ -110,7 +113,7 @@ Restart Claude Code if the status line doesn't appear.
 
 ## Releasing
 
-Users update to GitHub releases, and the release text is their patch notes. For every change to the scripts or the skill, set the same `# version:` in `statusline.sh` and `statusline.ps1`, merge, then publish a release tagged `v<version>` from `main`.
+Users install and update from GitHub releases, and the release text is their patch notes. For every change to the scripts or the skill, set the same `# version:` in `statusline.sh` and `statusline.ps1`, merge, then publish a release tagged `v<version>` from `main`.
 
 ## Testing
 
