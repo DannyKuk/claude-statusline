@@ -54,6 +54,33 @@ pct_seg() {
   printf '%s%s' "$(seg "$C_LABEL" "$1 ")" "$(seg "$(pct_color "$n")" "${n}%")"
 }
 
+# Token count in whole thousands: "114k", "1M", "1.2M".
+fmt_tokens() {
+  local n=$1
+  if [ "$n" -ge 1000000 ]; then
+    local d=$(( n % 1000000 / 100000 ))
+    [ "$d" -gt 0 ] && echo "$(( n / 1000000 )).${d}M" || echo "$(( n / 1000000 ))M"
+  else echo "$(( n / 1000 ))k"; fi
+}
+
+# Context usage with the sizes behind the percentage, e.g. "ctx 29% (114k/400k)".
+# The percentage is computed from the token counts, because used_percentage can
+# be relative to a smaller window than context_window_size: Claude Code 2.1.355
+# reports 39 for 156k tokens of a 1M window. It's only the fallback for input
+# without token counts.
+ctx_seg() {
+  local p used size
+  p=$(field '.context_window.used_percentage')
+  [ -z "$p" ] && return
+  used=$(norm_int "$(field '.context_window.total_input_tokens')")
+  size=$(norm_int "$(field '.context_window.context_window_size')")
+  if [ "$used" -le 0 ] || [ "$size" -le 0 ]; then pct_seg 'ctx' "$p"; return; fi
+  p=$(( (used * 100 + size / 2) / size ))
+  [ "$p" -gt 100 ] && p=100
+  pct_seg 'ctx' "$p"
+  seg "$C_LABEL" " ($(fmt_tokens "$used")/$(fmt_tokens "$size"))"
+}
+
 now() {
   if [[ "$STATUSLINE_CLOCK_OVERRIDE" =~ ^[0-9]+$ ]]; then echo "$STATUSLINE_CLOCK_OVERRIDE"; else date +%s; fi
 }
@@ -177,7 +204,7 @@ parts=(
   "$(shown branch && branch_seg)"
   "$(shown 5h     && pct_seg "$label_5h" "$(field '.rate_limits.five_hour.used_percentage')")"
   "$(shown weekly && weekly_seg)"
-  "$(shown ctx    && pct_seg 'ctx' "$(field '.context_window.used_percentage')")"
+  "$(shown ctx    && ctx_seg)"
   "$(shown team   && seg "$C_TEAM" "$(team)")"
   "$(shown energy && energy_seg)"
 )
