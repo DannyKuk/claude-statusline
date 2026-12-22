@@ -1,6 +1,6 @@
 ---
 name: slconfig
-description: Use when the user runs /slconfig, or asks to show, hide, list or turn on/off segments of the claude-statusline status line (model, folder, branch, 5h, weekly, ctx, team, energy).
+description: Use when the user runs /slconfig, or asks to show, hide, list or turn on/off segments of the claude-statusline status line (model, folder, branch, 5h, weekly, ctx, team, energy), or to measure context against the full window or the auto-compact window.
 argument-hint: "[segment...]"
 ---
 
@@ -13,12 +13,17 @@ file; never `settings.json` or the status line script.
 
 ## Format
 
-`#` starts a comment, at the start of a line or after a value. The only
-setting is a comma-separated `hide` line:
+`#` starts a comment, at the start of a line or after a value. There are
+two settings:
 
 ```ini
 hide = energy, team
+ctx = compact
 ```
+
+`ctx` is `full` (the default: percentage of the model's whole context window)
+or `compact` (Claude Code's own percentage, which can be relative to the
+smaller window where it auto-compacts). The last `ctx` line wins.
 
 A `hide` line is a non-comment line whose text before the first `=` is `hide`
 (any case, any spacing). The template's comment `# ... e.g.  hide = energy, team`
@@ -45,6 +50,10 @@ is not one. No file, or an empty `hide =`, shows everything.
   limit back on"), so they only hide or only show, never toggle. The same
   goes for arguments like `/slconfig hide energy`. A segment already in the
   requested state stays as it is.
+- **`/slconfig ctx full`** or **`/slconfig ctx compact`**, or a plain request
+  ("show context against auto-compact"), sets the `ctx` line: replace its
+  value, or append the line if there is none (create a missing file from the
+  template first). Leave the `hide` line alone, and reply with the new mode.
 
 ## Updating the file
 
@@ -68,6 +77,12 @@ is not one. No file, or an empty `hide =`, shows everything.
    # Segments: model, folder, branch, 5h, weekly, ctx, team, energy
    # List the ones to hide, comma-separated, e.g.  hide = energy, team
    hide =
+
+   # What the ctx percentage is measured against:
+   #   full     the model's whole context window, e.g. ctx 16% (156k/1M)
+   #   compact  Claude Code's own percentage, which can be relative to the smaller
+   #            window where it auto-compacts, e.g. ctx 39% (156k)
+   ctx = full
    ```
 
 5. Write the new hidden set as `hide = a, b` in table order. It replaces the first `hide` line,

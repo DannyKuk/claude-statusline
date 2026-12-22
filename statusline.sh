@@ -8,13 +8,17 @@ field() { jq -r "$1 // empty" <<<"$input" 2>/dev/null; }
 # ---- settings -------------------------------------------------------------
 # Segments named on a "hide = a, b" line in ~/.claude/claude-statusline.conf
 # (or $STATUSLINE_CONFIG) are skipped, not just blanked, so hiding "energy" also
-# skips the transcript parse. "#" starts a comment. No file shows everything.
+# skips the transcript parse. "ctx = compact" switches the context percentage to
+# the one Claude Code reports. "#" starts a comment. No file shows everything.
 config=${STATUSLINE_CONFIG:-$HOME/.claude/claude-statusline.conf}
 hidden=$'\n'$(awk '{ l = tolower($0) } l ~ /^[[:space:]]*hide[[:space:]]*=/ {
     sub(/^[^=]*=/, "", l); sub(/#.*/, "", l)
     n = split(l, a, ",")
     for (i = 1; i <= n; i++) { gsub(/[[:space:]]/, "", a[i]); if (a[i] != "") print a[i] }
   }' "$config" 2>/dev/null)$'\n'
+ctx_mode=$(awk '{ l = tolower($0) } l ~ /^[[:space:]]*ctx[[:space:]]*=/ {
+    sub(/^[^=]*=/, "", l); sub(/#.*/, "", l); gsub(/[[:space:]]/, "", l); m = l
+  } END { print m }' "$config" 2>/dev/null)
 shown() { [[ $hidden != *$'\n'"$1"$'\n'* ]]; }
 
 # ---- palette (256-colour; NO_COLOR disables) ------------------------------
@@ -75,6 +79,11 @@ ctx_seg() {
   used=$(norm_int "$(field '.context_window.total_input_tokens')")
   size=$(norm_int "$(field '.context_window.context_window_size')")
   if [ "$used" -le 0 ] || [ "$size" -le 0 ]; then pct_seg 'ctx' "$p"; return; fi
+  # "ctx = compact": Claude Code's own percentage. The window behind it isn't in
+  # the input, so only the used tokens are shown.
+  if [ "$ctx_mode" = compact ]; then
+    pct_seg 'ctx' "$p"; seg "$C_LABEL" " ($(fmt_tokens "$used"))"; return
+  fi
   p=$(( (used * 100 + size / 2) / size ))
   [ "$p" -gt 100 ] && p=100
   pct_seg 'ctx' "$p"
