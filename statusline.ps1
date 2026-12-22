@@ -1,5 +1,5 @@
 # Statusline script (PowerShell)
-# version: 1.0.0
+# version: 1.1.0
 $ErrorActionPreference = 'SilentlyContinue'
 $__input = [Console]::In.ReadToEnd()
 try { $j = $__input | ConvertFrom-Json } catch { $j = $null }
@@ -345,6 +345,28 @@ function __ctxSeg {
   return $pct + (__seg $C_LABEL " ($u/$t)")
 }
 
+# "(up arrow) 1.2.0" when a newer release exists; /slconfig update installs it.
+# The latest release is looked up at most once a day by a detached curl, so a
+# refresh never waits for the network. Its raw answer is the cache. Touching the
+# file first keeps parallel sessions, or being offline, from retrying at once.
+function __updateSeg {
+  $cache = Join-Path ([System.IO.Path]::GetTempPath()) 'claude-statusline-latest.json'
+  $api = $env:STATUSLINE_API
+  if (-not $api) { $api = 'https://api.github.com/repos/DannyKuk/claude-statusline' }
+  try {
+    $f = New-Object System.IO.FileInfo $cache
+    if (-not $f.Exists -or $f.LastWriteTimeUtc -lt [DateTime]::UtcNow.AddDays(-1)) {
+      if ($f.Exists) { $f.LastWriteTimeUtc = [DateTime]::UtcNow } else { [System.IO.File]::WriteAllText($cache, '') }
+      Start-Process curl.exe -WindowStyle Hidden -ErrorAction Stop -ArgumentList "-fsSL --max-time 20 -o `"$cache`" `"$api/releases/latest`""
+    }
+    if ([System.IO.File]::ReadAllText($cache) -notmatch '"tag_name":\s*"v(\d+\.\d+\.\d+)"') { return '' }
+    $latest = $Matches[1]
+    if ([System.IO.File]::ReadAllText($PSCommandPath) -notmatch '(?m)^# version: *(\d+\.\d+\.\d+)') { return '' }
+    if ([version]$latest -gt [version]$Matches[1]) { return (__seg $C_DIRTY ([string][char]0x2191 + " $latest")) }
+  } catch {}
+  return ''
+}
+
 # Claude org (team) name from the local login. It is not in the statusline
 # JSON, so read it from ~/.claude.json; '' when logged out or on an API key.
 function __team() {
@@ -470,7 +492,8 @@ foreach ($__p in @(
   $(if (__shown 'weekly') { __weeklySeg }),
   $(if (__shown 'ctx')    { __ctxSeg }),
   $(if (__shown 'team')   { __seg $C_TEAM   (__team) }),
-  $(if (__shown 'energy') { __energySeg })
+  $(if (__shown 'energy') { __energySeg }),
+  $(if (__shown 'update') { __updateSeg })
 )) { if ($__p) { $__parts.Add($__p) } }
 
 __write ($__parts -join (__seg $C_SEP ' | '))
