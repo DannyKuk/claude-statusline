@@ -4,6 +4,53 @@ A compact status line for [Claude Code](https://claude.com/claude-code), for Win
 
 https://github.com/user-attachments/assets/873068f4-a392-4352-8bb1-3698f6a45306
 
+## Install
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/update.ps1 | iex
+```
+
+**macOS / Linux** (needs `jq`: preinstalled on recent macOS, otherwise `brew install jq`)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/update.sh | bash
+```
+
+This installs the latest [release](https://github.com/DannyKuk/claude-statusline/releases) of the status line and the [`/slconfig`](#slconfig-skill) skill. If the status line isn't set up in `~/.claude/settings.json` yet, it prints the lines to add there. Restart Claude Code if it doesn't appear.
+
+Or ask Claude Code to do all of it:
+
+> Install the status line from https://github.com/DannyKuk/claude-statusline, including the /slconfig skill.
+
+<details>
+<summary>The lines for <code>settings.json</code></summary>
+
+Windows:
+
+```json
+"statusLine": {
+  "type": "command",
+  "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\<you>\\.claude\\statusline.ps1\"",
+  "refreshInterval": 60
+}
+```
+
+macOS / Linux:
+
+```json
+"statusLine": {
+  "type": "command",
+  "command": "~/.claude/statusline.sh",
+  "refreshInterval": 60
+}
+```
+
+</details>
+
+Later, `/slconfig update` gets you the newest version, see [Updating](#updating).
+
 ## What it shows
 
 `model | folder | git branch + state | 5h rate-limit usage | weekly limit | context usage | team | energy | update notice`
@@ -66,50 +113,6 @@ Run `/slconfig update`. It shows the patch notes since your version, then instal
 It also works without Claude: `bash ~/.claude/skills/slconfig/update.sh`, or `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.claude\skills\slconfig\update.ps1"` on Windows.
 
 Installed before 1.0.0? Run the [install command](#install) once to get the update command. It replaces the installed files, edited or not, after backing them up.
-
-## Install
-
-The easiest way is to ask Claude Code, e.g.:
-
-> Install the status line from https://github.com/DannyKuk/claude-statusline, including the /slconfig skill.
-
-Or run one command. It installs the latest [release](https://github.com/DannyKuk/claude-statusline/releases) of the status line and the `/slconfig` skill, then prints the lines to add to `settings.json`.
-
-### macOS / Linux (bash)
-
-Requires `jq` (preinstalled on recent macOS; otherwise `brew install jq`).
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/update.sh | bash
-```
-
-Then add to `~/.claude/settings.json`:
-
-```json
-"statusLine": {
-  "type": "command",
-  "command": "~/.claude/statusline.sh",
-  "refreshInterval": 60
-}
-```
-
-### Windows (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/update.ps1 | iex
-```
-
-Then add to `%USERPROFILE%\.claude\settings.json`:
-
-```json
-"statusLine": {
-  "type": "command",
-  "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\<you>\\.claude\\statusline.ps1\"",
-  "refreshInterval": 60
-}
-```
-
-Restart Claude Code if the status line doesn't appear.
 
 ## Releasing
 
