@@ -47,10 +47,24 @@ Or let Claude edit the file: the [`slconfig`](skills/slconfig/SKILL.md) skill ad
 
 ```sh
 mkdir -p ~/.claude/skills/slconfig
-curl -fsSL https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/SKILL.md -o ~/.claude/skills/slconfig/SKILL.md
+for f in SKILL.md update.sh update.ps1; do
+  curl -fsSL "https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/skills/slconfig/$f" -o ~/.claude/skills/slconfig/$f
+done
 ```
 
-On Windows, copy `skills\slconfig\SKILL.md` to `%USERPROFILE%\.claude\skills\slconfig\SKILL.md`.
+On Windows, copy the `skills\slconfig` folder to `%USERPROFILE%\.claude\skills\slconfig`.
+
+## Updating
+
+Run `/slconfig update`. It shows the patch notes since your version, then installs the latest [release](https://github.com/DannyKuk/claude-statusline/releases) of the status line script and the skill. `/slconfig update check` only shows the notes.
+
+- Your `claude-statusline.conf` is never touched.
+- The previous files are kept in `~/.claude/backups/`.
+- If you edited the script or the skill yourself, nothing is replaced until you confirm.
+
+It also works without Claude: `bash ~/.claude/skills/slconfig/update.sh`, or `powershell.exe -NoProfile -File "%USERPROFILE%\.claude\skills\slconfig\update.ps1"` on Windows.
+
+Installed before 1.0.0? Install the script and the skill once more by hand to get the update command.
 
 ## Install
 
@@ -92,6 +106,10 @@ Copy `statusline.ps1` to `%USERPROFILE%\.claude\statusline.ps1`, then add to `%U
 ```
 
 Restart Claude Code if the status line doesn't appear.
+
+## Releasing
+
+Users update to GitHub releases, and the release text is their patch notes. For every change to the scripts or the skill, set the same `# version:` in `statusline.sh` and `statusline.ps1`, merge, then publish a release tagged `v<version>` from `main`.
 
 ## Testing
 
