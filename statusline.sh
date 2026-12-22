@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Statusline script (bash port of statusline.ps1)
-# version: 1.0.0
-# model | folder | git branch + state | 5h rate-limit usage | weekly limit (from 80%) | context usage | team | energy
+# version: 1.1.0
+# model | folder | git branch + state | 5h rate-limit usage | weekly limit (from 80%) | context usage | team | energy | update notice
 input=$(cat)
 
 field() { jq -r "$1 // empty" <<<"$input" 2>/dev/null; }
@@ -205,6 +205,29 @@ weekly_seg() {
   [ -n "$p" ] && [ "$(norm_int "$p")" -ge 80 ] && pct_seg '7d' "$p"
 }
 
+# "↑ 1.2.0" when a newer release exists; /slconfig update installs it. The
+# latest release is looked up at most once a day by a background curl, so a
+# refresh never waits for the network. Its raw answer is the cache. Touching the
+# file first keeps parallel sessions, or being offline, from retrying at once.
+update_seg() {
+  local cache="${TMPDIR:-/tmp}/claude-statusline-latest.json"
+  local api=${STATUSLINE_API:-https://api.github.com/repos/DannyKuk/claude-statusline}
+  if [ -z "$(find "$cache" -mmin -1440 2>/dev/null)" ] && touch "$cache" 2>/dev/null; then
+    (curl -fsSL --max-time 20 -o "$cache" "$api/releases/latest" </dev/null >/dev/null 2>&1 &)
+  fi
+  local num='[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*' latest mine
+  latest=$(sed -n 's/.*"tag_name": *"v\('"$num"'\)".*/\1/p' "$cache" 2>/dev/null | head -1)
+  mine=$(sed -n 's/^# version: *\('"$num"'\).*/\1/p' "${BASH_SOURCE[0]}" 2>/dev/null | head -1)
+  [ -n "$latest" ] && [ -n "$mine" ] || return
+  local i a b
+  IFS=. read -r -a a <<<"$latest"
+  IFS=. read -r -a b <<<"$mine"
+  for i in 0 1 2; do
+    if [ "${a[i]}" -gt "${b[i]}" ]; then seg "$C_DIRTY" "↑ $latest"; return; fi
+    [ "${a[i]}" -lt "${b[i]}" ] && return
+  done
+}
+
 label_5h=$(until_reset "$(field '.rate_limits.five_hour.resets_at')")
 [ -z "$label_5h" ] && label_5h='5h'
 
@@ -217,6 +240,7 @@ parts=(
   "$(shown ctx    && ctx_seg)"
   "$(shown team   && seg "$C_TEAM" "$(team)")"
   "$(shown energy && energy_seg)"
+  "$(shown update && update_seg)"
 )
 
 sep=$(seg "$C_SEP" ' | ')

@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/873068f4-a392-4352-8bb1-3698f6a45306
 
 ## What it shows
 
-`model | folder | git branch + state | 5h rate-limit usage | weekly limit | context usage | team | energy`
+`model | folder | git branch + state | 5h rate-limit usage | weekly limit | context usage | team | energy | update notice`
 
 - The branch carries its state: `main*` has uncommitted changes (untracked files included), `↑2` / `↓3` are commits ahead of / behind the upstream as of your last fetch (the status line never fetches), e.g. `main* ↑2↓3`. It's one `git status --no-optional-locks` call per refresh.
 - The 5h label becomes a countdown to the window reset (e.g. `2h14m 37%`), falling back to `5h`.
@@ -16,6 +16,7 @@ https://github.com/user-attachments/assets/873068f4-a392-4352-8bb1-3698f6a45306
 - Separators are dark grey ` | `; colours are 256-colour codes; `NO_COLOR` disables colour.
 - Team is your Claude organization name on Team/Enterprise plans, and `Personal` on personal plans (Pro, Max, ...), whose orgs are auto-named `<email>'s Organization`. It's read from `oauthAccount.organizationName` / `organizationType` in `~/.claude.json` (it isn't in the status line JSON), and dropped when logged out or using an API key.
 - Energy is a rough estimate of the session's electricity use, e.g. `⚡ ~12 Wh est. (≈0.8 🔋)`, where 🔋 is a ~15 Wh smartphone charge. It is not a measurement: Anthropic publishes no energy figures, so it applies public per-token estimates (Google/OpenAI disclosures, Epoch AI, TokenPowerBench) to the token counts in the session transcript, subagents included, scaled down for smaller models. Treat it as an order of magnitude. It's cached in the temp directory by transcript size, so idle refreshes don't re-parse the session.
+- `↑ 1.2.0` at the end means a newer release is out; [`/slconfig update`](#updating) installs it. To find out, the status line asks the GitHub API for the latest release at most once a day, in the background. This is its only network request, and hiding `update` turns it off.
 - Segments with no data (e.g. no git repo, no rate-limit info yet) are dropped.
 - Prints a second line containing only a space wrapped in SGR resets as a spacer row.
 
@@ -35,7 +36,7 @@ ctx = compact
 
 This shows Claude Code's own percentage and the used tokens, e.g. `ctx 39% (156k)`. The default is `ctx = full`.
 
-Segment names: `model`, `folder`, `branch`, `5h`, `weekly`, `ctx`, `team`, `energy` (case doesn't matter; `#` starts a comment). Hidden segments aren't computed at all, so hiding `energy` also skips reading the transcript. Without the file everything is shown. Changes apply on the next refresh. `STATUSLINE_CONFIG=<path>` reads a different file.
+Segment names: `model`, `folder`, `branch`, `5h`, `weekly`, `ctx`, `team`, `energy`, `update` (case doesn't matter; `#` starts a comment). Hidden segments aren't computed at all, so hiding `energy` also skips reading the transcript. Without the file everything is shown. Changes apply on the next refresh. `STATUSLINE_CONFIG=<path>` reads a different file.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/DannyKuk/claude-statusline/main/claude-statusline.conf -o ~/.claude/claude-statusline.conf
